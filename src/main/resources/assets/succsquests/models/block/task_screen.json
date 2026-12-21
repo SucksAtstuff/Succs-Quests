@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "succsquests:block/task_screen_front",
+    "side": "succsquests:block/task_screen_side",
+    "top": "succsquests:block/task_screen_top"
+  }
+}

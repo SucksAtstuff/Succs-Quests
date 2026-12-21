@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "succsquests:block/detector"
+    },
+    "powered=true": {
+      "model": "succsquests:block/detector_on"
+    }
+  }
+}

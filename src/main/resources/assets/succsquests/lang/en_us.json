@@ -1,0 +1,11 @@
+{
+  "key.categories.succsquests": "Succs Quests",
+  "key.succsquests.open": "Open quest book",
+  "item.succsquests.quest_book": "Quest Book",
+  "key.succsquests.tracker": "Pinned quest tracker: show/hide",
+  "item.succsquests.loot_crate": "Loot Crate",
+  "block.succsquests.quest_barrier": "Quest Barrier",
+  "block.succsquests.stage_barrier": "Stage Barrier",
+  "block.succsquests.detector": "Quest Detector",
+  "block.succsquests.task_screen": "Task Screen"
+}
