@@ -1,11 +1,11 @@
 # The Quest Book
 
-Open it with **U** or by right-clicking the Quest Book item.
+Open it with the quest book button in the top-left corner of the inventory screen, by right-clicking the Quest Book item, or with a key you bind in Controls.
 
 ## Layout
 
 - **Left:** chapters, sorted into collapsible groups. The number next to a chapter is how many of its quests are done.
-- **Middle:** the chapter's quests on a map. Drag to pan, scroll to zoom. Lines show which quests lead to which.
+- **Middle:** the chapter's quests on a map. Drag to pan, scroll to zoom. Lines show which quests lead to which, with an arrow pointing to the quest each one unlocks. Click a quest and the quests it needs light up in **blue** and the ones it unlocks in **orange**.
 - **Right:** the selected quest: title, description, tasks, rewards.
 - **Top bar:** Auto-pin, Emergency items (if the pack has them), Claim all, and for ops Edit mode, Settings and Tables.
 

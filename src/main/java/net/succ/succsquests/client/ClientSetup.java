@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 /** Client-only setup, only called on the client (see SuccsQuests). */
 public final class ClientSetup {
     public static final KeyMapping OPEN_BOOK = new KeyMapping("key.succsquests.open",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "key.categories.succsquests");
+            InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.succsquests"); // the inventory button opens it too
     public static final KeyMapping TRACKER = new KeyMapping("key.succsquests.tracker",
             InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.succsquests");
 
@@ -41,6 +41,9 @@ public final class ClientSetup {
         modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
                 e -> e.registerBlockEntityRenderer(net.succ.succsquests.block.ModBlocks.TASK_SCREEN_BE.get(), TaskScreenRenderer::new));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> onTick());
+        // Quest book button in the inventory's top-left corner
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post.class, e -> InventoryButton.add(e,
+                new net.minecraft.world.item.ItemStack(net.succ.succsquests.ModItems.QUEST_BOOK.get()), Component.literal("Quests"), ClientHooks::openBook));
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ClientQuests.clear();
             ClientUploads.clear();

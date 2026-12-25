@@ -165,31 +165,33 @@ public class QuestBookScreen extends Screen {
         Chapter current = chapter();
         int listTop = py + 28, listBottom = py + ph - 4;
         List<SidebarRow> rows = sidebarRows();
-        int contentH = rows.size() * 22 + (ClientQuests.editing() ? 24 : 0);
+        int contentH = ClientQuests.editing() ? 24 : 0;
+        for (SidebarRow row : rows) contentH += rowHeight(row) + 2;
         sidebarScroll = Mth.clamp(sidebarScroll, 0, Math.max(0, contentH - (listBottom - listTop)));
         int y = listTop - sidebarScroll;
         for (SidebarRow row : rows) {
-            if (y >= listTop && y + 20 <= listBottom) {
+            int rowH = rowHeight(row);
+            if (y >= listTop && y + rowH <= listBottom) {
                 if (row.chapter() != null) {
                     Chapter c = row.chapter();
-                    addRenderableWidget(new ChapterButton(px + 4 + (row.indented() ? 6 : 0), y, SIDEBAR_W - 8 - (row.indented() ? 6 : 0), 20, c,
+                    addRenderableWidget(new ChapterButton(px + 4 + (row.indented() ? INDENT : 0), y, rowWidth(row), rowH, c,
                             c == current, b -> {
                         chapterId = c.id();
                         selectedId = null;
                         rebuildWidgets();
-                    }));
+                    }).indented(row.indented()));
                 } else {
                     String groupId = row.group().id();
                     boolean collapsed = COLLAPSED.contains(groupId);
-                    addRenderableWidget(new FlatButton(px + 4, y + 2, SIDEBAR_W - 8, 16,
+                    addRenderableWidget(new GroupButton(px + 4, y, SIDEBAR_W - 8, rowH,
                             Component.literal((collapsed ? "▸ " : "▾ ")).append(QuestText.of(row.group().title().isEmpty() ? "Group" : row.group().title())),
-                            Style.TAB, b -> {
+                            b -> {
                         if (!COLLAPSED.remove(groupId)) COLLAPSED.add(groupId);
                         rebuildWidgets();
                     }));
                 }
             }
-            y += 22;
+            y += rowH + 2;
         }
         if (ClientQuests.editing() && y + 18 <= listBottom && y >= listTop) {
             addRenderableWidget(new FlatButton(px + 6, y + 2, SIDEBAR_W - 12, 18, Component.literal("+ New chapter"), Style.NORMAL,
@@ -198,6 +200,19 @@ public class QuestBookScreen extends Screen {
 
         if (current != null && !current.id().equals(centeredChapter)) centerOn(current);
         initDetail();
+    }
+
+    /** How far chapters in a group sit in from their group heading. */
+    private static final int INDENT = 10;
+
+    private static int rowWidth(SidebarRow row) {
+        return SIDEBAR_W - 8 - (row.indented() ? INDENT : 0);
+    }
+
+    /** Group headings are one line; chapter rows grow to fit their whole title. */
+    private int rowHeight(SidebarRow row) {
+        if (row.chapter() == null) return Math.max(16, font.split(QuestText.of(row.group().title()), SIDEBAR_W - 22).size() * 10 + 4);
+        return Math.max(20, ChapterButton.titleLines(font, row.chapter(), rowWidth(row)).size() * 10 + 4);
     }
 
     /** A sidebar line: a chapter, or a group heading (chapter null). */
@@ -642,7 +657,12 @@ public class QuestBookScreen extends Screen {
         // Pictures behind everything (order below 0), then lines, then the rest of the pictures, then quests
         drawImages(g, chapter, true);
 
-        // Dependency lines, under the nodes
+        // Dependency lines, under the nodes, with an arrow toward the quest each one unlocks. With a
+        // quest selected, the lines to what it needs (blue) and what it unlocks (orange) stand out
+        // and the rest fade.
+        Quest sel = selectedId == null ? null : chapter.quests().stream().filter(q -> q.id().equals(selectedId)).findFirst().orElse(null);
+        java.util.Set<String> needs = new java.util.HashSet<>(), unlocks = new java.util.HashSet<>();
+        List<double[]> highlighted = new ArrayList<>();
         for (Quest q : chapter.quests()) {
             if (!ClientQuests.isVisible(q)) continue;
             if (q.options().hideDependencyLines() && !ClientQuests.editing()) continue;
@@ -651,15 +671,32 @@ public class QuestBookScreen extends Screen {
                 if (dep == null || !chapter.quests().contains(dep) || !ClientQuests.isVisible(dep)) continue;
                 if (dep.options().hideDependentLines() && !ClientQuests.editing()) continue;
                 int color = ClientQuests.isDependencyMet(depId) ? (ClientQuests.isComplete(q) ? 0xFF4CD964 : 0xFFE0E0E0) : 0xFF4A4C52;
-                line(g, qx(dep), qy(dep), qx(q), qy(q), Math.max(1.5, 2.5 * zoom), color);
+                if (sel != null && q == sel) {
+                    needs.add(dep.id());
+                    highlighted.add(new double[]{qx(dep), qy(dep), qx(q), qy(q), NEEDS_COLOR});
+                    continue;
+                }
+                if (sel != null && dep == sel) {
+                    unlocks.add(q.id());
+                    highlighted.add(new double[]{qx(dep), qy(dep), qx(q), qy(q), UNLOCKS_COLOR});
+                    continue;
+                }
+                if (sel != null) color = (color & 0x00FFFFFF) | 0x55000000;
+                dependencyLine(g, qx(dep), qy(dep), qx(q), qy(q), Math.max(1.5, 2.5 * zoom), color, nodeSize(q));
             }
+        }
+        for (double[] l : highlighted) {
+            dependencyLine(g, l[0], l[1], l[2], l[3], Math.max(2, 3.5 * zoom), (int) (long) l[4], nodeSize(sel));
         }
 
         drawImages(g, chapter, false);
 
         // Quests, then links to quests in other chapters
         for (Quest q : chapter.quests()) {
-            if (ClientQuests.isVisible(q)) drawNode(g, q, qx(q), qy(q), nodeSize(q), q.shape(), q.id().equals(selectedId), false);
+            if (!ClientQuests.isVisible(q)) continue;
+            if (needs.contains(q.id())) drawShape(g, q.shape(), qx(q), qy(q), nodeSize(q) * 1.3, NEEDS_COLOR & 0xFFFFFF, 0.85F);
+            else if (unlocks.contains(q.id())) drawShape(g, q.shape(), qx(q), qy(q), nodeSize(q) * 1.3, UNLOCKS_COLOR & 0xFFFFFF, 0.85F);
+            drawNode(g, q, qx(q), qy(q), nodeSize(q), q.shape(), q.id().equals(selectedId), false);
         }
         for (var link : chapter.links()) {
             Quest q = ClientQuests.book().quest(link.quest()).orElse(null);
@@ -788,6 +825,32 @@ public class QuestBookScreen extends Screen {
             if (Math.abs(mx - linkX(link)) <= half && Math.abs(my - linkY(link)) <= half) return link;
         }
         return null;
+    }
+
+    /** Lines to what the selected quest needs, and to what it unlocks. */
+    private static final int NEEDS_COLOR = 0xFF5AA9FF, UNLOCKS_COLOR = 0xFFFFA040;
+
+    /**
+     * A dependency line from the quest that's needed to the one it unlocks, with an arrowhead
+     * between them pointing toward the unlocked quest.
+     */
+    private static void dependencyLine(GuiGraphics g, double x1, double y1, double x2, double y2, double width, int color, double toSize) {
+        line(g, x1, y1, x2, y2, width, color);
+        double dx = x2 - x1, dy = y2 - y1;
+        double length = Math.sqrt(dx * dx + dy * dy);
+        if (length < toSize * 1.5) return; // too short to fit an arrow between the quests
+        // Halfway along the part of the line that isn't under a quest
+        double t = 0.5 + (toSize * 0.5 - toSize * 0.25) / length * 0.5;
+        int size = (int) Math.max(5, Math.round(width * 2.6));
+        g.pose().pushPose();
+        g.pose().translate(x1 + dx * t, y1 + dy * t, 0);
+        g.pose().mulPose(Axis.ZP.rotation((float) Math.atan2(dy, dx)));
+        // A filled triangle pointing along +x, one column at a time
+        for (int c = 0; c < size; c++) {
+            int half = (int) Math.round((size - c) * 0.6);
+            g.fill(c - size / 2, -half, c - size / 2 + 1, half + 1, color);
+        }
+        g.pose().popPose();
     }
 
     /** A thick line from (x1, y1) to (x2, y2): a rotated rectangle. */
@@ -1401,10 +1464,32 @@ public class QuestBookScreen extends Screen {
 
     // ---------------------------------------------------------------- chapter button
 
+    /** A group heading in the sidebar: left-aligned, gold, click to fold its chapters away. */
+    private static class GroupButton extends FlatButton {
+        GroupButton(int x, int y, int w, int h, Component title, OnPress onPress) {
+            super(x, y, w, h, title, Style.TAB, onPress);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+            int x = getX(), y = getY();
+            if (isHoveredOrFocused()) g.fill(x, y, x + width, y + height, 0x14FFFFFF);
+            var font = net.minecraft.client.Minecraft.getInstance().font;
+            var lines = font.split(getMessage(), width - 6);
+            int ty = y + (height - lines.size() * 10) / 2 + 1;
+            for (var line : lines) {
+                g.drawString(font, line, x + 3, ty, isHoveredOrFocused() ? 0xFFFFE7A3 : GOLD, false);
+                ty += 10;
+            }
+        }
+    }
+
     /** A chapter in the sidebar: icon, title and how many of its quests are complete. */
     private static class ChapterButton extends FlatButton {
         private final Chapter chapter;
         private final boolean current;
+
+        private boolean indented;
 
         ChapterButton(int x, int y, int w, int h, Chapter chapter, boolean current, OnPress onPress) {
             super(x, y, w, h, Component.literal(chapter.title()), Style.TAB, onPress);
@@ -1412,9 +1497,16 @@ public class QuestBookScreen extends Screen {
             this.current = current;
         }
 
+        ChapterButton indented(boolean on) {
+            indented = on;
+            return this;
+        }
+
         @Override
         protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
             int x = getX(), y = getY();
+            // A faint line down the left of a group's chapters
+            if (indented) g.fill(x - INDENT + 4, y - 2, x - INDENT + 5, y + height, 0x33FFFFFF);
             if (current) {
                 g.fill(x, y, x + width, y + height, 0x22FFFFFF);
                 g.fill(x, y, x + 2, y + height, GOLD);
@@ -1422,15 +1514,28 @@ public class QuestBookScreen extends Screen {
                 g.fill(x, y, x + width, y + height, 0x14FFFFFF);
             }
             var font = net.minecraft.client.Minecraft.getInstance().font;
-            g.renderFakeItem(chapter.icon(), x + 4, y + 2);
-            long claimable = chapter.quests().stream().filter(q -> ClientQuests.state(q) == State.CLAIMABLE).count();
-            int textW = width - 26 - (claimable > 0 ? 12 : 0);
-            var lines = font.split(QuestText.of(chapter.title()), textW);
-            if (!lines.isEmpty()) g.drawString(font, lines.getFirst(), x + 23, y + 6, current ? TEXT : 0xFFC8CAD0, false);
-            if (claimable > 0) {
-                g.fill(x + width - 12, y + 5, x + width - 3, y + 14, 0xFFB8892A);
-                g.drawString(font, "!", x + width - 9, y + 6, TEXT, false);
+            g.renderFakeItem(chapter.icon(), x + 4, y + (height - 16) / 2);
+            var lines = titleLines(font, chapter, width);
+            int ty = y + (height - lines.size() * 10) / 2 + 1;
+            for (var line : lines) {
+                g.drawString(font, line, x + 23, ty, current ? TEXT : 0xFFC8CAD0, false);
+                ty += 10;
             }
+            if (hasClaimable(chapter)) {
+                int by = y + (height - 9) / 2;
+                g.fill(x + width - 12, by, x + width - 3, by + 9, 0xFFB8892A);
+                g.drawString(font, "!", x + width - 9, by + 1, TEXT, false);
+            }
+        }
+
+        private static boolean hasClaimable(Chapter chapter) {
+            return chapter.quests().stream().anyMatch(q -> ClientQuests.state(q) == State.CLAIMABLE);
+        }
+
+        /** The title wrapped to the row (room left for the icon and the "!" badge). */
+        static List<net.minecraft.util.FormattedCharSequence> titleLines(net.minecraft.client.gui.Font font, Chapter chapter, int width) {
+            int textW = width - 26 - (hasClaimable(chapter) ? 12 : 0);
+            return font.split(QuestText.of(chapter.title()), Math.max(20, textW));
         }
     }
 }

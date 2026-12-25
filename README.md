@@ -4,7 +4,7 @@ Quest books for NeoForge 1.21.1, in the spirit of FTB Quests. Progress is shared
 
 ## Playing
 
-Press **U** (change it in Controls) or right-click the **Quest Book** item to open the quest book. Every player gets a Quest Book on their first join (`giveBookOnFirstJoin` in `succsquests-server.toml`); lost ones can be crafted from paper and any planks. Chapters are on the left; drag the map to move around and scroll to zoom. Click a quest to see its tasks and rewards.
+Click the quest book button in the top-left corner of the inventory screen, or right-click the **Quest Book** item, to open the quest book (a key can be bound in Controls; none by default). Every player gets a Quest Book on their first join (`giveBookOnFirstJoin` in `succsquests-server.toml`); lost ones can be crafted from paper and any planks. Chapters are on the left; drag the map to move around and scroll to zoom. Click a quest to see its tasks and rewards.
 
 - Gray quests are locked until the quests before them are done. Blue ones are in progress, gold ones have rewards waiting, green ones are done.
 - Some tasks need a button: **Done** for checkmarks, **Submit** to hand in items.

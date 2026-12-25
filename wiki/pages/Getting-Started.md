@@ -2,7 +2,7 @@
 
 ## For players
 
-Press **U** (change it in Controls) or right-click the **Quest Book** to open the book. You get a Quest Book the first time you join; a lost one can be crafted from paper and planks.
+Click the **quest book button** in the top-left corner of your inventory screen, or right-click the **Quest Book**, to open the book. You can also bind a key in Controls (Succs Quests > Open quest book). You get a Quest Book the first time you join; a lost one can be crafted from paper and planks.
 
 - Chapters are on the left. Drag the map to move around, scroll to zoom.
 - Click a quest to see what to do and what you get.
